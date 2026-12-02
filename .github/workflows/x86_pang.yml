@@ -78,18 +78,7 @@ jobs:
         sudo -E apt-get -qq autoremove --purge || true
         sudo -E apt-get -qq clean || true
         sudo timedatectl set-timezone "$TZ"
-
-    - name: Install automake 1.17(安装automake-1.17)
-      run: |
-        wget https://ftp.gnu.org/gnu/automake/automake-1.17.tar.gz
-        tar xf automake-1.17.tar.gz
-        cd automake-1.17
-        ./configure --prefix=/usr/local
-        make -j$(nproc)
-        sudo make install
-        # 验证安装
-        automake-1.17 --version
-                 
+              
     - name: Display System Info(显示编译环境信息)
       run: |
         echo "--------------------------CPU信息--------------------------"
@@ -137,13 +126,14 @@ jobs:
         chmod +x $GITHUB_WORKSPACE/$DIY_P2_SH
         cd $OPENWRT_PATH
         $GITHUB_WORKSPACE/$DIY_P2_SH
-
+    
     - name: Patch Rust Makefile to disable LLVM CI download
       run: |
-        # 删除导致 404 的下载参数
-        sed -i '/--set=llvm.download-ci-llvm=true/d' feeds/packages/lang/rust/Makefile
-        # 可选：验证修改是否成功
-        grep "download-ci-llvm" feeds/packages/lang/rust/Makefile && echo "Patch failed!" || echo "Patch applied successfully."
+        cd $OPENWRT_PATH
+        sed -i '/--set=llvm.download-ci-llvm=true/d' \
+          package/feeds/packages/lang/rust/Makefile
+        grep -q 'download-ci-llvm' package/feeds/packages/lang/rust/Makefile \
+          && echo "Patch failed!" && exit 1 || echo "Patch applied successfully."
 
     - name: Download the installation package(下载DL软件包)
       id: package
