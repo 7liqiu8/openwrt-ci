@@ -1,8 +1,8 @@
 name: x86_旁路由3
 
 on:
-  #schedule:
-   #- cron: 0 14 * * *
+  schedule:
+    - cron: 0 15 * * *
   workflow_dispatch:
 
 env:
@@ -117,7 +117,7 @@ jobs:
         sudo make install
         # 验证安装
         automake-1.17 --version
-                 
+                        
     - name: Download firmware source code(拉取固件源代码)
       run: |
         git clone --depth 1 $REPO_URL -b $REPO_BRANCH openwrt
