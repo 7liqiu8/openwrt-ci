@@ -138,6 +138,13 @@ jobs:
         cd $OPENWRT_PATH
         $GITHUB_WORKSPACE/$DIY_P2_SH
 
+    - name: Patch Rust Makefile to disable LLVM CI download
+      run: |
+        # 删除导致 404 的下载参数
+        sed -i '/--set=llvm.download-ci-llvm=true/d' feeds/packages/lang/rust/Makefile
+        # 可选：验证修改是否成功
+        grep "download-ci-llvm" feeds/packages/lang/rust/Makefile && echo "Patch failed!" || echo "Patch applied successfully."
+
     - name: Download the installation package(下载DL软件包)
       id: package
       run: |
