@@ -127,18 +127,30 @@ jobs:
         cd $OPENWRT_PATH
         $GITHUB_WORKSPACE/$DIY_P2_SH
     
-    - name: Diagnose Rust Makefile location
+    - name: Patch Rust Makefile to disable LLVM CI download
       run: |
-        cd $OPENWRT_PATH
-        echo "Current directory: $(pwd)"
+        cd "$OPENWRT_PATH" || { echo "Failed to cd into OPENWRT_PATH"; exit 1; }
     
-        # 1. 检查 package/feeds 目录是否存在
-        echo "Checking package/feeds existence:"
-        ls -la package/feeds/ 2>/dev/null || echo "package/feeds does not exist"
+        RUST_MAKEFILE="feeds/packages/lang/rust/Makefile"
     
-        # 2. 在整个源码树中搜索 rust 的 Makefile
-        echo "Searching for rust Makefile in entire tree:"
-        find . -type f -path "*/lang/rust/Makefile" -o -type l -path "*/lang/rust/Makefile" 2>/dev/null
+        if [ ! -f "$RUST_MAKEFILE" ]; then
+          echo "Error: $RUST_MAKEFILE not found"
+          exit 1
+        fi
+    
+        echo "Before patch:"
+        grep -n 'llvm.download-ci-llvm' "$RUST_MAKEFILE" || echo "(no match found)"
+    
+        # 删除包含 download-ci-llvm=true 的整行
+        sed -i '/llvm\.download-ci-llvm=true/d' "$RUST_MAKEFILE"
+    
+        echo "After patch:"
+        if grep -q 'llvm\.download-ci-llvm=true' "$RUST_MAKEFILE"; then
+          echo "Patch failed: download-ci-llvm=true still present"
+          exit 1
+        else
+          echo "Patch applied successfully"
+        fi
 
     - name: Download the installation package(下载DL软件包)
       id: package
